@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chikass Ultra Cam</title>
+    
+    <link rel="manifest" href="manifest.json">
+
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: #000; color: #fff; font-family: sans-serif; overflow: hidden; height: 100vh; }
+        #viewport { position: relative; width: 100vw; height: 100vh; background: #111; overflow: hidden; }
+        video { width: 100%; height: 100%; object-fit: cover; transition: transform 0.1s ease-out; }
+        .low-light { filter: brightness(1.5) contrast(1.2) saturate(1.2); }
+        .ui { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; pointer-events: none; }
+        .controls { pointer-events: auto; display: flex; justify-content: space-around; align-items: center; padding-bottom: 30px; }
+        .zoom-ctrl { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); pointer-events: auto; display: flex; flex-direction: column; gap: 10px; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 20px; }
+        button { background: #333; border: none; color: #00ffcc; border-radius: 50%; width: 45px; height: 45px; font-weight: bold; }
+        .shutter { width: 70px; height: 70px; border: 4px solid white; background: transparent; }
+    </style>
+</head>
+<body>
+
+<div id="viewport">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="zoom-ctrl">
+        <button onclick="changeZoom(5)">+</button>
+        <span id="zText" style="font-size: 10px; text-align: center;">1x</span>
+        <button onclick="changeZoom(-5)">-</button>
+    </div>
+    <div class="ui">
+        <div style="pointer-events: auto;">
+            <button onclick="toggleLowLight()">🌙</button>
+        </div>
+        <div class="controls">
+            <button onclick="switchCam()">🔄</button>
+            <button class="shutter" onclick="capture()"></button>
+            <button onclick="location.reload()">♻️</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let stream;
+    let zoom = 1;
+    let mode = "environment";
+    const v = document.getElementById('video');
+
+    async function start() {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
+            v.srcObject = stream;
+        } catch (e) { alert("Camera Permission Required"); }
+    }
+
+    function changeZoom(val) {
+        zoom = Math.max(1, Math.min(zoom + val, 100));
+        v.style.transform = `scale(${1 + (zoom-1)/10})`;
+        document.getElementById('zText').innerText = (zoom/10 + 0.9).toFixed(1) + "x";
+    }
+
+    function toggleLowLight() { v.classList.toggle('low-light'); }
+    
+    function switchCam() { mode = (mode === "user" ? "environment" : "user"); start(); }
+
+    function capture() {
+        const c = document.createElement('canvas');
+        c.width = v.videoWidth; c.height = v.videoHeight;
+        const ctx = c.getContext('2d');
+        if(v.classList.contains('low-light')) ctx.filter = 'brightness(1.5) contrast(1.2)';
+        ctx.drawImage(v, 0, 0);
+        const a = document.createElement('a');
+        a.href = c.toDataURL(); a.download = 'photo.png'; a.click();
+    }
+
+    start();
+</script>
+</body>
+</html>
